@@ -1,0 +1,12 @@
+# runtime data (sessions, snapshots, config)
+data/
+
+# python
+__pycache__/
+*.pyc
+
+# tunnel binaries (bring your own)
+tools/cloudflared
+tools/cloudflared.exe
+tools/ngrok
+tools/ngrok.exe
