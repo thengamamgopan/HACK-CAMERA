@@ -1,3 +1,7 @@
+<img width="1680" height="1050" alt="satellite_live" src="https://github.com/user-attachments/assets/4d87a4b7-389b-4a11-b43b-4f4d5f943f3f" />
+
+
+
 # HACK-CAMERA X — C2 Operator Console
 
 **v3.0 · successor of HACK-CAMERA 2.1**
