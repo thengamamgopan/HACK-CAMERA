@@ -1,0 +1,106 @@
+1. Requirements
+Python 3.10+ (Kali rolling ships 3.11/3.12). No pip, no PHP, no other packages — stdlib only.
+
+bash
+
+
+
+python3 --version        # should print 3.11 or newer
+which unzip || sudo apt install -y unzip
+2. Copy, extract, run (demo first)
+Copy the zip to Kali (download, scp, shared folder, etc.), then:
+
+bash
+
+
+
+mkdir -p ~/tools && cd ~/tools
+unzip ~/Downloads/hackcamera-x-v3.0.zip      # adjust the source path
+cd hackcamera-x
+./start.sh --demo
+If your extractor stripped the exec bit: chmod +x start.sh or run bash start.sh --demo.
+
+The console opens at http://127.0.0.1:8443/ with 6 seeded synthetic sessions (flagged DEMO) so you can check the map, tooltips and dossier without any target.
+
+Kali as root / no desktop / SSH: use --no-browser and open the URL yourself. From your laptop, forward the port:
+
+bash
+
+
+
+# on Kali
+python3 hackcamx.py --demo --no-browser
+# on your laptop
+ssh -L 8443:127.0.0.1:8443 user@<kali-ip>
+# then open http://127.0.0.1:8443 in the laptop browser
+3. Live mode
+bash
+
+
+
+./start.sh              # or: ./start.sh --autostart   (arms the payload immediately)
+Press ▶ DEPLOY in the console. What listens where:
+
+
+
+Port	Bind	Purpose
+8443	127.0.0.1	Operator console (localhost only, Host-header enforced)
+7777	0.0.0.0	Payload server / lure links
+bash
+
+
+
+hostname -I                    # your Kali IP for the LAN link
+ss -ltnp | grep -E '8443|7777' # confirm listeners
+sudo ufw status                # if active: sudo ufw allow 7777/tcp
+VM note: if Kali is on a NAT adapter (e.g. 10.0.2.x), the LAN link won't be reachable from other machines — switch the VM to bridged, or use a tunnel.
+
+4. Tunnel (cloudflared / ngrok)
+bash
+
+
+
+sudo apt update && sudo apt install -y cloudflared
+# if the package isn't available, use Cloudflare's .deb:
+wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared-linux-amd64.deb
+The tool finds cloudflared via PATH (or drop the binary in tools/, or set the path in Settings ⚙). In the console set TUNNEL → cloudflared, then ▶ DEPLOY; the https://<random>.trycloudflare.com URL appears under GENERATED LINK.
+
+For ngrok: ngrok config add-authtoken <YOUR_TOKEN> once, then select ngrok in the console.
+
+5. The HTTPS point that trips people up
+Browsers only allow camera (getUserMedia) on HTTPS or localhost. So:
+
+Testing on Kali itself: open http://127.0.0.1:7777/ — localhost counts as secure, camera works.
+Remote target over the plain LAN link http://<kali-ip>:7777/: IP/geo/device telemetry still lands, but no camera prompt (insecure origin).
+Remote target with camera: use the https tunnel URL (cloudflared/ngrok) or paste your own HTTPS URL in PUBLIC URL OVERRIDE.
+6. Data and maintenance
+
+
+
+~/tools/hackcamera-x/data/
+  hackcamera.db     live database          (demo.db in --demo)
+  captures/v<id>/   snapshot files         (demo_captures/ in --demo)
+  config.json       operator settings
+./start.sh --reset wipes stored sessions at startup; PURGE / PURGE ALL DATA in the GUI does the same per-session or globally.
+
+7. Quick troubleshooting
+
+
+Symptom	Fix
+console port 8443 already in use	./start.sh --console-port 8444
+port 7777 is already in use	change PORT in [01] (or --port 7778) and DEPLOY again
+Browser doesn't open	expected on headless/root — add --no-browser, use SSH -L forward
+TUNNEL ERROR pill	which cloudflared; install it or set the path in Settings
+Permission denied: ./start.sh	chmod +x start.sh or bash start.sh
+No tooltip / location pending	session has no geo fix yet, or the IP is private/CGNAT
+
+
+
+
+
+2. If you meant the old mobile sessions stored by HACK-CAMERA X
+Console: click the session in ACTIVE SESSIONS → PURGE (click twice to confirm) — deletes the session, its events and its snapshot files. To wipe everything: Settings ⚙ → PURGE ALL DATA.
+CLI: ./start.sh --reset wipes all stored sessions at startup.
+Manual: delete the data/ folder — hackcamera.db (live), captures/v<id>/ (snapshots), config.json. In demo mode it is data/demo.db and data/demo_captures/.
+For the original hack_camera.sh: delete ips.txt in the folder you ran it from; the captured images are in /sdcard/Pictures on Termux (or $HOME/Pictures on Linux).
